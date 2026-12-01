@@ -126,6 +126,8 @@ const char* CAMERA_NAME = "GO 3S 59JUXP";
 4. **Within the same two-minute window**, open **http://192.168.4.1** in a browser, authenticate with the configured OTA username and password, select the compiled `.bin` firmware file, and **start the upload**. The upload must begin before the two-minute window expires, but it does not need to finish within that time. Once started, the firmware allows the upload to complete, provided communication continues normally.
 5. Keep the Arduino powered during the update. Following a successful upload, it restarts.
 
+**Updating from an iPhone:** Before connecting to `Motorcycle-OTA`, download the compiled `.bin` file to the iPhone and verify that it opens in the **Files** app. For greatest reliability, save it under **On My iPhone**. Files shown in Dropbox or iCloud Drive may still need an Internet connection to download, which may not be available while connected to the Arduino's Wi-Fi network. In Safari, tap **Choose File**, select the local `.bin` image, and start the upload within the two-minute window.
+
 A firmware upload already in progress can complete after the two-minute Wi-Fi window. A stalled upload is subject to an approximately 30-second inactivity timeout. If no upload is active when the two-minute Wi-Fi window expires, Wi-Fi is disabled and the firmware returns to LIN Riding mode.
 
 During maintenance mode, normal riding-input processing is suspended; the BLE stack remains active.
@@ -143,6 +145,22 @@ The firmware provides extensive diagnostic information through the Arduino IDE's
 Messages include camera discovery, BLE connection and reconnection, camera wake-up, requests to take photographs or start/stop video, camera recording-state responses, and OTA activity or failures. **A command transmission message does not necessarily confirm that the camera executed the command.**
 
 For raw hexadecimal camera BLE responses, set `VERBOSE_INSTA360_RESPONSES` to `true`. The setting `CAMERA_BENCH_SIMULATOR` enables simulation of **turn-signal cancellation gestures via the Serial Monitor** without operating the physical motorcycle button. Leave bench simulator mode disabled (`false`) for normal motorcycle use; simulated OTA gestures do not actually start Wi-Fi OTA.
+
+### Simulating turn-signal cancellation gestures
+
+For bench testing without operating the motorcycle's button, set `CAMERA_BENCH_SIMULATOR = true` near the beginning of the sketch, compile and upload it, and open the **Serial Monitor at 115200 baud**. Enter a **single lowercase character** from this table and send it. The simulator generates the corresponding LIN button input internally; the camera BLE logic still runs, so a real camera may respond if connected.
+
+| Character | Simulated input | Duration / behavior |
+| --- | --- | --- |
+| `p` | Short cancellation-button press | Approximately 200 ms (photo if idle, stop if recording) |
+| `v` | Double cancellation-button press | Two 200 ms presses, separated by approximately 200 ms (start or stop video, depending on camera status) |
+| `w` | Long cancellation-button press | Approximately 3 seconds (wake-up/reconnection request) |
+| `o` | OTA activation hold | Approximately 11 seconds; logs the OTA request **without starting OTA Wi-Fi** in bench mode |
+| `l` | Left turn signal then cancellation | Simulates turn-signal input for about 1 second, then a cancellation press |
+| `r` | Right turn signal then cancellation | Simulates turn-signal input for about 1 second, then a cancellation press |
+| `s` | Query camera capture status | Requests status directly; does not simulate a button press |
+
+The simulator executes one gesture sequence at a time, so let it finish before sending another command. It replaces normal LIN input processing while enabled. **Set `CAMERA_BENCH_SIMULATOR = false` and re-upload the sketch before using it on the motorcycle.** The simulator's `o` command intentionally does not activate the Wi-Fi updater.
 
 **Scenic does not respond:** Confirm NAV mode, BLE pairing with `BMW's WW`, correct LIN wiring, and that the Arduino is not in OTA maintenance mode.
 
